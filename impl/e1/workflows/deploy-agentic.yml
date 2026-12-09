@@ -1,0 +1,55 @@
+name: Deploy agentic-chat
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-agentic-prod
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and push by digest
+        id: push
+        run: |
+          # deploy/build-container.sh <service> <type>
+          ./deploy/build-container.sh agentic-chat service
+          echo "digest=${DIGEST}" >> "$GITHUB_OUTPUT"
+
+  staging:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Old image against the new schema
+        run: node --experimental-strip-types impl/e1/old-image-check.ts
+      - name: Helm upgrade staging
+        run: |
+          helm upgrade --install agentic-chat impl/e1/helm \
+            -f impl/e1/helm/values-staging.yaml \
+            --set image.digest=${{ needs.build.outputs.digest }} \
+            --wait --atomic --timeout 10m
+
+  production:
+    needs: [build, staging]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Helm upgrade production
+        run: |
+          helm upgrade --install agentic-chat impl/e1/helm \
+            -f impl/e1/helm/values-prod.yaml \
+            --set image.digest=${{ needs.build.outputs.digest }} \
+            --wait --atomic --timeout 10m

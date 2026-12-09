@@ -1,0 +1,22 @@
+name: CDK diff
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Synth and diff against staging
+        run: |
+          cdk synth
+          cdk diff --context account=staging
+      - name: Call out dangerous changes
+        run: |
+          echo "Review session role, DNS firewall mode, removal policy, and NAT count before approving."

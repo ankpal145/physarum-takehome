@@ -1,0 +1,5 @@
+replicaCount: 1
+image:
+  repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/agentic-platform-agentic-chat
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+environment: staging

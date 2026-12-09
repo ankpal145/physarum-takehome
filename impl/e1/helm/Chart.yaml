@@ -1,0 +1,5 @@
+apiVersion: v2
+name: agentic-service
+description: Staging and production chart. Image is a digest. Migration is a pre-upgrade hook.
+version: 0.1.0
+appVersion: "0.1.0"
